@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvoicePilot — долги возвращаются сами</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#101B2D;
+    --ink-soft:#182842;
+    --ivory:#F6F2E9;
+    --ivory-dim:#EAE3D3;
+    --gold:#C99A3E;
+    --gold-bright:#E0B860;
+    --teal:#3F6B5C;
+    --clay:#B6472F;
+    --text-on-ink:#ECE7DA;
+    --text-on-ink-dim:#9AA6BC;
+    --text-on-ivory:#1B2436;
+    --text-on-ivory-dim:#5B6577;
+    --display: 'Zilla Slab', serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:var(--body);
+    background:var(--ivory);
+    color:var(--text-on-ivory);
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+  a{color:inherit;}
+  img{max-width:100%;display:block;}
+
+  .wrap{max-width:1140px; margin:0 auto; padding:0 32px;}
+  @media (max-width:640px){ .wrap{padding:0 20px;} }
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(16,27,45,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(201,154,62,0.25);
+  }
+  .nav-inner{
+    max-width:1140px; margin:0 auto; padding:18px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo{
+    font-family:var(--display); font-weight:700; font-size:1.25rem;
+    color:var(--text-on-ink); letter-spacing:0.01em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .logo .dot{width:8px; height:8px; border-radius:50%; background:var(--gold); display:inline-block;}
+  .nav-links{display:flex; gap:32px; font-size:0.92rem; color:var(--text-on-ink-dim);}
+  .nav-links a{text-decoration:none; transition:color .2s;}
+  .nav-links a:hover{color:var(--gold-bright);}
+  .nav-cta{
+    background:var(--gold); color:var(--ink); font-weight:600; font-size:0.88rem;
+    padding:9px 18px; border-radius:8px; text-decoration:none;
+    transition:background .2s;
+  }
+  .nav-cta:hover{background:var(--gold-bright);}
+  @media (max-width:760px){ .nav-links{display:none;} }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    background:var(--ink);
+    color:var(--text-on-ink);
+    padding:88px 0 110px;
+    position:relative;
+  }
+  .hero-grid{
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;
+  }
+  @media (max-width:900px){ .hero-grid{grid-template-columns:1fr;} }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--gold-bright); margin-bottom:18px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:''; width:24px; height:1px; background:var(--gold-bright); display:inline-block;}
+
+  .hero h1{
+    font-family:var(--display); font-weight:700; font-size:clamp(2.2rem, 4.2vw, 3.4rem);
+    line-height:1.08; letter-spacing:-0.01em; color:var(--text-on-ink);
+    margin-bottom:22px;
+  }
+  .hero h1 em{font-style:normal; color:var(--gold-bright);}
+  .hero p.lead{
+    font-size:1.08rem; color:var(--text-on-ink-dim); max-width:480px; margin-bottom:34px;
+  }
+  .hero-actions{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:38px;}
+  .btn-primary{
+    background:var(--gold); color:var(--ink); font-weight:700; font-size:0.96rem;
+    padding:14px 26px; border-radius:9px; text-decoration:none; border:none; cursor:pointer;
+    transition:transform .15s, background .2s;
+  }
+  .btn-primary:hover{background:var(--gold-bright); transform:translateY(-1px);}
+  .btn-ghost{
+    background:transparent; color:var(--text-on-ink); font-weight:600; font-size:0.96rem;
+    padding:14px 22px; border-radius:9px; text-decoration:none; border:1px solid rgba(236,231,218,0.28);
+    transition:border-color .2s, background .2s;
+  }
+  .btn-ghost:hover{border-color:var(--gold-bright); background:rgba(201,154,62,0.08);}
+  .hero-note{font-size:0.85rem; color:var(--text-on-ink-dim);}
+  .hero-note strong{color:var(--text-on-ink);}
+
+  /* ---------- ESCALATION LADDER (signature element) ---------- */
+  .ladder{
+    position:relative; padding-left:28px;
+  }
+  .ladder::before{
+    content:''; position:absolute; left:9px; top:8px; bottom:8px; width:2px;
+    background:linear-gradient(to bottom, var(--teal), var(--gold), var(--clay));
+    opacity:0.5;
+  }
+  .rung{
+    position:relative; background:var(--ink-soft); border:1px solid rgba(236,231,218,0.1);
+    border-radius:12px; padding:18px 20px; margin-bottom:14px;
+    display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:center;
+    animation: rise .6s ease both;
+  }
+  .rung:nth-child(2){animation-delay:.08s;}
+  .rung:nth-child(3){animation-delay:.16s;}
+  .rung:nth-child(4){animation-delay:.24s;}
+  @keyframes rise{ from{opacity:0; transform:translateX(10px);} to{opacity:1; transform:translateX(0);} }
+  .rung::before{
+    content:''; position:absolute; left:-23px; top:50%; transform:translateY(-50%);
+    width:10px; height:10px; border-radius:50%; border:2px solid var(--ivory);
+  }
+  .rung.tone-friendly::before{background:var(--teal);}
+  .rung.tone-firm::before{background:var(--gold);}
+  .rung.tone-formal::before{background:var(--clay);}
+  .rung .day{
+    font-family:var(--mono); font-size:0.78rem; color:var(--text-on-ink-dim);
+    white-space:nowrap;
+  }
+  .rung .msg{font-size:0.92rem; color:var(--text-on-ink);}
+  .rung .msg strong{display:block; font-size:0.96rem; margin-bottom:2px;}
+  .rung .status{
+    font-family:var(--mono); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em;
+    padding:4px 9px; border-radius:6px; white-space:nowrap;
+  }
+  .tone-friendly .status{background:rgba(63,107,92,0.25); color:#8fc4ae;}
+  .tone-firm .status{background:rgba(201,154,62,0.2); color:var(--gold-bright);}
+  .tone-formal .status{background:rgba(182,71,47,0.22); color:#e08a72;}
+  @media (max-width:520px){
+    .rung{grid-template-columns:1fr; gap:6px;}
+    .rung .status{justify-self:start;}
+  }
+
+  /* ---------- STATS STRIP ---------- */
+  .stats{
+    background:var(--ivory-dim); border-bottom:1px solid rgba(27,36,54,0.08);
+    padding:36px 0;
+  }
+  .stats-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:24px;}
+  @media (max-width:760px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
+  .stat b{
+    font-family:var(--mono); font-size:1.7rem; color:var(--ink); display:block; margin-bottom:4px;
+  }
+  .stat span{font-size:0.84rem; color:var(--text-on-ivory-dim);}
+
+  /* ---------- SECTION HEADERS ---------- */
+  section{padding:96px 0;}
+  .section-head{max-width:620px; margin-bottom:52px;}
+  .section-head .tag{
+    font-family:var(--mono); font-size:0.76rem; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--clay); margin-bottom:12px; display:block;
+  }
+  .section-head h2{
+    font-family:var(--display); font-weight:600; font-size:clamp(1.7rem, 2.8vw, 2.3rem);
+    color:var(--ink); line-height:1.15; margin-bottom:14px;
+  }
+  .section-head p{color:var(--text-on-ivory-dim); font-size:1.02rem;}
+
+  /* ---------- HOW IT WORKS (ladder detail) ---------- */
+  .how{background:var(--ivory);}
+  .how-steps{display:grid; grid-template-columns:repeat(3,1fr); gap:28px;}
+  @media (max-width:860px){ .how-steps{grid-template-columns:1fr;} }
+  .step-card{
+    background:#fff; border:1px solid rgba(27,36,54,0.08); border-radius:var(--radius);
+    padding:28px; position:relative; overflow:hidden;
+  }
+  .step-card .day-marker{
+    font-family:var(--mono); font-size:0.78rem; color:#fff;
+    display:inline-block; padding:4px 10px; border-radius:6px; margin-bottom:16px;
+  }
+  .step-card.s1 .day-marker{background:var(--teal);}
+  .step-card.s2 .day-marker{background:var(--gold);}
+  .step-card.s3 .day-marker{background:var(--clay);}
+  .step-card h3{font-family:var(--display); font-size:1.2rem; color:var(--ink); margin-bottom:10px;}
+  .step-card p{color:var(--text-on-ivory-dim); font-size:0.94rem;}
+
+  /* ---------- ROI CALCULATOR ---------- */
+  .roi{background:var(--ink); color:var(--text-on-ink);}
+  .roi .section-head h2{color:var(--text-on-ink);}
+  .roi .section-head p{color:var(--text-on-ink-dim);}
+  .roi .section-head .tag{color:var(--gold-bright);}
+  .calc{
+    background:var(--ink-soft); border:1px solid rgba(236,231,218,0.1); border-radius:20px;
+    padding:40px; display:grid; grid-template-columns:1fr 1fr; gap:40px;
+  }
+  @media (max-width:760px){ .calc{grid-template-columns:1fr; padding:28px;} }
+  .field{margin-bottom:24px;}
+  .field label{
+    display:block; font-size:0.88rem; color:var(--text-on-ink-dim); margin-bottom:10px;
+  }
+  .field .value{font-family:var(--mono); color:var(--gold-bright); font-weight:600;}
+  input[type=range]{
+    width:100%; -webkit-appearance:none; height:4px; background:rgba(236,231,218,0.2);
+    border-radius:2px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--gold); cursor:pointer; border:3px solid var(--ink-soft);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px; height:18px; border-radius:50%; background:var(--gold); cursor:pointer; border:3px solid var(--ink-soft);
+  }
+  .result{
+    display:flex; flex-direction:column; justify-content:center; text-align:left;
+    border-left:1px solid rgba(236,231,218,0.12); padding-left:40px;
+  }
+  @media (max-width:760px){ .result{border-left:none; border-top:1px solid rgba(236,231,218,0.12); padding-left:0; padding-top:28px;} }
+  .result .label{font-size:0.85rem; color:var(--text-on-ink-dim); margin-bottom:6px;}
+  .result .big{
+    font-family:var(--mono); font-size:2.6rem; font-weight:600; color:var(--gold-bright); line-height:1.1;
+    margin-bottom:6px;
+  }
+  .result .sub{font-size:0.85rem; color:var(--text-on-ink-dim); margin-bottom:22px;}
+
+  /* ---------- PRICING ---------- */
+  .pricing{background:var(--ivory-dim);}
+  .price-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  @media (max-width:860px){ .price-grid{grid-template-columns:1fr;} }
+  .price-card{
+    background:#fff; border:1px solid rgba(27,36,54,0.08); border-radius:var(--radius);
+    padding:32px; display:flex; flex-direction:column;
+  }
+  .price-card.featured{
+    border:2px solid var(--gold); position:relative; box-shadow:0 12px 32px rgba(201,154,62,0.15);
+  }
+  .price-card.featured::before{
+    content:'Популярный'; position:absolute; top:-13px; left:28px;
+    background:var(--gold); color:var(--ink); font-size:0.72rem; font-weight:700;
+    padding:4px 10px; border-radius:6px; letter-spacing:0.02em;
+  }
+  .price-name{font-family:var(--display); font-size:1.15rem; color:var(--ink); margin-bottom:6px;}
+  .price-amount{font-family:var(--mono); font-size:2.1rem; font-weight:600; color:var(--ink); margin-bottom:4px;}
+  .price-amount span{font-size:0.9rem; color:var(--text-on-ivory-dim); font-weight:400;}
+  .price-desc{font-size:0.86rem; color:var(--text-on-ivory-dim); margin-bottom:22px;}
+  .price-features{list-style:none; margin-bottom:26px; flex-grow:1;}
+  .price-features li{
+    font-size:0.9rem; color:var(--text-on-ivory); padding:9px 0; border-top:1px solid rgba(27,36,54,0.06);
+    display:flex; gap:10px;
+  }
+  .price-features li:first-child{border-top:none;}
+  .price-features li::before{content:'✓'; color:var(--teal); font-weight:700;}
+  .price-cta{
+    text-align:center; padding:12px; border-radius:8px; text-decoration:none; font-weight:600; font-size:0.92rem;
+    background:var(--ink); color:var(--ivory); transition:background .2s;
+  }
+  .price-card.featured .price-cta{background:var(--gold); color:var(--ink);}
+  .price-cta:hover{background:var(--gold-bright); color:var(--ink);}
+
+  /* ---------- FOOTER CTA ---------- */
+  .final-cta{
+    background:var(--ink); color:var(--text-on-ink); text-align:center; padding:100px 0;
+  }
+  .final-cta h2{
+    font-family:var(--display); font-size:clamp(1.8rem,3.4vw,2.6rem); margin-bottom:18px;
+  }
+  .final-cta p{color:var(--text-on-ink-dim); max-width:480px; margin:0 auto 32px;}
+
+  footer{
+    background:#0B1420; color:var(--text-on-ink-dim); padding:36px 0; font-size:0.85rem;
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  }
+  footer .f-logo{color:var(--text-on-ink); font-family:var(--display); font-weight:600;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner wrap" style="padding-left:0;padding-right:0;">
+    <div class="logo"><span class="dot"></span>InvoicePilot</div>
+    <div class="nav-links">
+      <a href="#how">Как это работает</a>
+      <a href="#roi">Калькулятор</a>
+      <a href="#pricing">Тарифы</a>
+    </div>
+    <a href="#pricing" class="nav-cta">Начать бесплатно</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Автоматическое взыскание для фрилансеров</div>
+      <h1>Просроченные счета <em>возвращаются сами</em> — пока вы работаете</h1>
+      <p class="lead">InvoicePilot ведёт неудобный разговор с должниками за вас: от вежливого напоминания до официального уведомления — по расписанию, без вашего участия.</p>
+      <div class="hero-actions">
+        <a href="#pricing" class="btn-primary">Вернуть первый долг бесплатно</a>
+        <a href="#roi" class="btn-ghost">Посчитать, сколько вы теряете</a>
+      </div>
+      <div class="hero-note"><strong>0₽</strong> для первого клиента · без карты · настройка за 5 минут</div>
+    </div>
+    <div class="ladder">
+      <div class="rung tone-friendly">
+        <div class="day">День 0</div>
+        <div class="msg"><strong>Дружеское напоминание</strong>Счёт №042 подходит к сроку оплаты</div>
+        <div class="status">Отправлено</div>
+      </div>
+      <div class="rung tone-friendly">
+        <div class="day">День 7</div>
+        <div class="msg"><strong>Мягкий follow-up</strong>Возможно, письмо потерялось?</div>
+        <div class="status">Отправлено</div>
+      </div>
+      <div class="rung tone-firm">
+        <div class="day">День 14</div>
+        <div class="msg"><strong>Настойчивое уведомление</strong>Просрочка 14 дней, начислена пеня</div>
+        <div class="status">В очереди</div>
+      </div>
+      <div class="rung tone-formal">
+        <div class="day">День 30</div>
+        <div class="msg"><strong>Официальное уведомление</strong>Юридический шаблон, готов к отправке</div>
+        <div class="status">Черновик</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="wrap stats-grid">
+    <div class="stat"><b>5–10%</b><span>годового дохода фрилансеры теряют на просрочках</span></div>
+    <div class="stat"><b>67%</b><span>счетов задерживаются хотя бы на 7 дней</span></div>
+    <div class="stat"><b>4</b><span>ступени эскалации — без единого неловкого звонка</span></div>
+    <div class="stat"><b>5 мин</b><span>чтобы подключить первого клиента</span></div>
+  </div>
+</div>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Как это устроено</span>
+      <h2>Лестница эскалации — вместо вас</h2>
+      <p>Вы выставляете счёт один раз. Дальше тон писем усиливается сам, по дням просрочки — до тех пор, пока клиент не заплатит.</p>
+    </div>
+    <div class="how-steps">
+      <div class="step-card s1">
+        <span class="day-marker">День 0–7</span>
+        <h3>Дружеский тон</h3>
+        <p>Автоматические напоминания в духе «на всякий случай, вдруг забыли» — без давления, сохраняя отношения с клиентом.</p>
+      </div>
+      <div class="step-card s2">
+        <span class="day-marker">День 8–20</span>
+        <h3>Настойчивый тон</h3>
+        <p>Письма становятся конкретнее: сумма, дни просрочки, возможная пеня. Клиент видит, что вопрос не забыт.</p>
+      </div>
+      <div class="step-card s3">
+        <span class="day-marker">День 21+</span>
+        <h3>Официальный тон</h3>
+        <p>Готовый юридический шаблон уведомления — на утверждение одним кликом, если дело дошло до крайней меры.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="roi" id="roi">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Калькулятор</span>
+      <h2>Сколько денег зависло в просрочках</h2>
+      <p>Подвиньте ползунки под свою ситуацию — цифра справа обновится сразу.</p>
+    </div>
+    <div class="calc">
+      <div>
+        <div class="field">
+          <label>Счетов в месяц: <span class="value" id="invCountVal">12</span></label>
+          <input type="range" id="invCount" min="1" max="60" value="12">
+        </div>
+        <div class="field">
+          <label>Средний чек: <span class="value" id="invAmountVal">$450</span></label>
+          <input type="range" id="invAmount" min="50" max="3000" step="10" value="450">
+        </div>
+        <div class="field">
+          <label>Доля просроченных: <span class="value" id="invLateVal">35%</span></label>
+          <input type="range" id="invLate" min="5" max="80" value="35">
+        </div>
+      </div>
+      <div class="result">
+        <div class="label">Зависло в неоплаченных счетах ежемесячно</div>
+        <div class="big" id="resultBig">$1,890</div>
+        <div class="sub" id="resultSub">При среднем возврате 80% с InvoicePilot вы получите обратно ≈ $1,512 в месяц</div>
+        <a href="#pricing" class="btn-primary" style="width:fit-content;">Начать возвращать эти деньги</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="tag">Тарифы</span>
+      <h2>Начните бесплатно, платите когда вырастете</h2>
+      <p>Никаких скрытых процентов — фиксированная подписка, отменить можно в любой момент.</p>
+    </div>
+    <div class="price-grid">
+      <div class="price-card">
+        <div class="price-name">Free</div>
+        <div class="price-amount">$0<span> / мес</span></div>
+        <div class="price-desc">Чтобы попробовать на одном клиенте</div>
+        <ul class="price-features">
+          <li>1 активный клиент</li>
+          <li>Лестница эскалации из 2 шагов</li>
+          <li>Email-напоминания</li>
+        </ul>
+        <a href="#" class="price-cta">Начать бесплатно</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-name">Pro</div>
+        <div class="price-amount">$29<span> / мес</span></div>
+        <div class="price-desc">Для фрилансера с постоянным потоком счетов</div>
+        <ul class="price-features">
+          <li>До 25 активных клиентов</li>
+          <li>Полная лестница из 4 шагов</li>
+          <li>Email + SMS</li>
+          <li>Юридические шаблоны писем</li>
+        </ul>
+        <a href="#" class="price-cta">Выбрать Pro</a>
+      </div>
+      <div class="price-card">
+        <div class="price-name">Agency</div>
+        <div class="price-amount">$99<span> / мес</span></div>
+        <div class="price-desc">Для агентства с командой и множеством клиентов</div>
+        <ul class="price-features">
+          <li>Неограниченно клиентов</li>
+          <li>Несколько пользователей команды</li>
+          <li>Приоритетная поддержка</li>
+          <li>Экспорт отчётов</li>
+        </ul>
+        <a href="#" class="price-cta">Выбрать Agency</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta">
+  <div class="wrap">
+    <h2>Первый долг вернём бесплатно</h2>
+    <p>Подключите один счёт сейчас — без карты, без обязательств. Увидите, как работает лестница эскалации на реальном клиенте.</p>
+    <a href="#pricing" class="btn-primary">Начать бесплатно</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div class="f-logo">InvoicePilot</div>
+    <div>© 2026 InvoicePilot. Прототип лендинга.</div>
+  </div>
+</footer>
+
+<script>
+  const invCount = document.getElementById('invCount');
+  const invAmount = document.getElementById('invAmount');
+  const invLate = document.getElementById('invLate');
+  const invCountVal = document.getElementById('invCountVal');
+  const invAmountVal = document.getElementById('invAmountVal');
+  const invLateVal = document.getElementById('invLateVal');
+  const resultBig = document.getElementById('resultBig');
+  const resultSub = document.getElementById('resultSub');
+
+  function fmt(n){
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function update(){
+    const count = parseInt(invCount.value);
+    const amount = parseInt(invAmount.value);
+    const latePct = parseInt(invLate.value);
+
+    invCountVal.textContent = count;
+    invAmountVal.textContent = fmt(amount);
+    invLateVal.textContent = latePct + '%';
+
+    const stuck = count * amount * (latePct / 100);
+    const recovered = stuck * 0.8;
+
+    resultBig.textContent = fmt(stuck);
+    resultSub.textContent = 'При среднем возврате 80% с InvoicePilot вы получите обратно ≈ ' + fmt(recovered) + ' в месяц';
+  }
+
+  [invCount, invAmount, invLate].forEach(el => el.addEventListener('input', update));
+  update();
+</script>
+
+</body>
+</html>
